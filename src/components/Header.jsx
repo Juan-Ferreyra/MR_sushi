@@ -1,7 +1,7 @@
 import logo from '../assets/logo.png';
 
 // ===== Header: Nivel 1 (logo y menú), Nivel 2 (ubicación/carrito) y Nivel 3 (buscador + categorías) =====
-function Header({ categorias, categoriaActiva, onIrACategoria, onAbrirMenu, scrollRef, onAbrirLogin, onAbrirCarrito, totalCarrito }) {
+function Header({ categorias, categoriaActiva, onIrACategoria, onAbrirMenu, scrollRef, sesion, onAbrirLogin, onCerrarSesion, onAbrirCarrito, totalCarrito }) {
   return (
     <>
       {/* NIVEL 1: Logo y Menú Principal */}
@@ -14,14 +14,39 @@ function Header({ categorias, categoriaActiva, onIrACategoria, onAbrirMenu, scro
           </button>
           <span style={{ fontSize: '0.9rem', cursor: 'pointer' }}>LOCALES & COBERTURA</span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <button onClick={onAbrirLogin} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0' }} aria-label="Login">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m10 17 5-5-5-5"></path>
-              <path d="M15 12H3"></path>
-              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
-            </svg>
-          </button>
+
+        {/* ===== Sección de sesión ===== */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {sesion ? (
+            // Usuario autenticado: muestra nombre y botón de cerrar sesión
+            <>
+              <span style={{ fontSize: '0.85rem', color: '#333' }}>
+                Hola, <strong>{sesion.nombre.split(' ')[0]}</strong>
+              </span>
+              <button
+                onClick={onCerrarSesion}
+                style={{
+                  background: 'none', border: '1px solid #ccc', borderRadius: '20px',
+                  padding: '5px 14px', fontSize: '0.8rem', cursor: 'pointer', color: '#555'
+                }}
+              >
+                Salir
+              </button>
+            </>
+          ) : (
+            // Sin sesión: muestra botón de login con ícono
+            <button
+              onClick={onAbrirLogin}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0' }}
+              aria-label="Iniciar sesión"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m10 17 5-5-5-5"></path>
+                <path d="M15 12H3"></path>
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              </svg>
+            </button>
+          )}
         </div>
       </div>
 
