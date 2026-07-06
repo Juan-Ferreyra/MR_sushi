@@ -1,65 +1,47 @@
-// ===== Autenticación simulada (sin backend) =====
-// Guarda los usuarios registrados y la sesión activa en localStorage.
-// El día que tengan un backend real, solo hay que reemplazar estas funciones
-// por llamadas a la API (fetch a /api/login, /api/register, etc.) — el resto
-// del código (AuthPopup, Header, App) no tendría que cambiar casi nada.
- 
-const KEY_USUARIOS = "mrsushi_usuarios";
-const KEY_SESION = "mrsushi_sesion";
- 
-const obtenerUsuarios = () => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY_USUARIOS)) || [];
-  } catch {
-    return [];
-  }
-};
- 
-const guardarUsuarios = (usuarios) => {
-  localStorage.setItem(KEY_USUARIOS, JSON.stringify(usuarios));
-};
- 
+// ===== Autenticación real contra el backend (API Gateway + Lambda + DynamoDB) =====
+// Antes esto vivía solo en localStorage. Ahora el localStorage solo cachea
+// la sesión (nombre/email) y el token JWT; la fuente de verdad es DynamoDB.
+
+import { apiFetch, guardarToken, borrarToken } from './api';
+
+const KEY_SESION = 'mrsushi_sesion';
+
 // ===== Registro =====
 // Devuelve { ok: true, usuario } o { ok: false, error }
-export const registrarUsuario = ({ nombre, email, password }) => {
-  const usuarios = obtenerUsuarios();
- 
-  if (!nombre || !email || !password) {
-    return { ok: false, error: "Completa todos los campos." };
+export const registrarUsuario = async ({ nombre, email, password }) => {
+  try {
+    const data = await apiFetch('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ nombre, email, password }),
+    });
+    guardarToken(data.token);
+    guardarSesionLocal(data.usuario);
+    return { ok: true, usuario: data.usuario };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
-  if (password.length < 6) {
-    return { ok: false, error: "La contraseña debe tener al menos 6 caracteres." };
-  }
-  const yaExiste = usuarios.some((u) => u.email.toLowerCase() === email.toLowerCase());
-  if (yaExiste) {
-    return { ok: false, error: "Ya existe una cuenta con ese correo." };
-  }
- 
-  const nuevoUsuario = { nombre, email, password }; // ⚠️ demo: en un backend real NUNCA se guarda la contraseña en texto plano
-  guardarUsuarios([...usuarios, nuevoUsuario]);
-  iniciarSesionLocal(nuevoUsuario);
- 
-  return { ok: true, usuario: { nombre: nuevoUsuario.nombre, email: nuevoUsuario.email } };
 };
- 
+
 // ===== Login =====
-export const iniciarSesion = ({ email, password }) => {
-  const usuarios = obtenerUsuarios();
-  const usuario = usuarios.find((u) => u.email.toLowerCase() === email.toLowerCase());
- 
-  if (!usuario || usuario.password !== password) {
-    return { ok: false, error: "Correo o contraseña incorrectos." };
+export const iniciarSesion = async ({ email, password }) => {
+  try {
+    const data = await apiFetch('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    guardarToken(data.token);
+    guardarSesionLocal(data.usuario);
+    return { ok: true, usuario: data.usuario };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
- 
-  iniciarSesionLocal(usuario);
-  return { ok: true, usuario: { nombre: usuario.nombre, email: usuario.email } };
 };
- 
+
 // ===== Sesión =====
-const iniciarSesionLocal = (usuario) => {
-  localStorage.setItem(KEY_SESION, JSON.stringify({ nombre: usuario.nombre, email: usuario.email }));
+const guardarSesionLocal = (usuario) => {
+  localStorage.setItem(KEY_SESION, JSON.stringify(usuario));
 };
- 
+
 export const obtenerSesion = () => {
   try {
     return JSON.parse(localStorage.getItem(KEY_SESION)) || null;
@@ -67,7 +49,8 @@ export const obtenerSesion = () => {
     return null;
   }
 };
- 
+
 export const cerrarSesion = () => {
   localStorage.removeItem(KEY_SESION);
+  borrarToken();
 };
