@@ -27,31 +27,25 @@ function AuthPopup({ abierto, onCerrar, onSesionIniciada }) {
     limpiarFormulario();
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setError('');
     setCargando(true);
 
-    // Simula un pequeño delay de red para que se sienta real
-    setTimeout(() => {
-      let resultado;
+    const resultado =
+      modo === 'registro'
+        ? await registrarUsuario({ nombre, email, password })
+        : await iniciarSesion({ email, password });
 
-      if (modo === 'registro') {
-        resultado = registrarUsuario({ nombre, email, password });
-      } else {
-        resultado = iniciarSesion({ email, password });
-      }
+    setCargando(false);
 
-      setCargando(false);
+    if (!resultado.ok) {
+      setError(resultado.error);
+      return;
+    }
 
-      if (!resultado.ok) {
-        setError(resultado.error);
-        return;
-      }
-
-      limpiarFormulario();
-      onSesionIniciada(resultado.usuario);
-      onCerrar();
-    }, 600);
+    limpiarFormulario();
+    onSesionIniciada(resultado.usuario);
+    onCerrar();
   };
 
   const handleKeyDown = (e) => {

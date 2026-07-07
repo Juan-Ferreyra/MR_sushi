@@ -13,8 +13,10 @@ import ProductSections from './components/ProductSections';
 import ProductModal from './components/ProductModal';
 import CartPanel from './components/CartPanel';
 import AuthPopup from './components/AuthPopup';
+import OrderStatusModal from './components/OrderStatusModal';
 
 import { obtenerSesion, cerrarSesion } from './utils/auth';
+import { crearPedido } from './utils/orders';
 
 function App() {
   // ===== Estados generales =====
@@ -35,6 +37,10 @@ function App() {
   // ===== Estado del carrito =====
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   const [carrito, setCarrito] = useState([]);
+
+  // ===== Estado del pedido en curso (seguimiento) =====
+  const [pedidoEnCursoId, setPedidoEnCursoId] = useState(null);
+  const [errorPedido, setErrorPedido] = useState('');
 
   const totalProductos = carrito.reduce(
     (acc, item) => acc + parseFloat(item.producto.precioNormal || item.producto.precio) * item.cantidad, 0
@@ -146,6 +152,26 @@ function App() {
     setCarrito((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // ===== Confirmar pedido: crea el pedido en el backend y abre el seguimiento =====
+  const confirmarPedido = async () => {
+    if (!sesion) {
+      setCarritoAbierto(false);
+      setLoginAbierto(true);
+      return;
+    }
+    if (carrito.length === 0) return;
+
+    setErrorPedido('');
+    try {
+      const { orderId } = await crearPedido(carrito, null);
+      setCarrito([]);
+      setCarritoAbierto(false);
+      setPedidoEnCursoId(orderId);
+    } catch (err) {
+      setErrorPedido(err.message);
+    }
+  };
+
   // ===== Auth: sesión =====
   const handleSesionIniciada = (usuario) => {
     setSesion(usuario);
@@ -212,14 +238,31 @@ function App() {
         subtotal={subtotal}
         onSumar={sumarItemCarrito}
         onEliminar={eliminarItemCarrito}
+        onConfirmarPedido={confirmarPedido}
         tiempoEntrega="75 min"
       />
+
+      {errorPedido && (
+        <div style={{
+          position: 'fixed', bottom: '20px', left: '50%', transform: 'translateX(-50%)',
+          backgroundColor: '#2a0000', border: '1px solid #550000', color: '#ff6b6b',
+          padding: '12px 20px', borderRadius: '8px', zIndex: 700,
+        }}>
+          {errorPedido}
+        </div>
+      )}
 
       {/* ===== Popup de autenticación (reemplaza al popup externo) ===== */}
       <AuthPopup
         abierto={loginAbierto}
         onCerrar={() => setLoginAbierto(false)}
         onSesionIniciada={handleSesionIniciada}
+      />
+
+      {/* ===== Seguimiento del pedido recién creado ===== */}
+      <OrderStatusModal
+        orderId={pedidoEnCursoId}
+        onCerrar={() => setPedidoEnCursoId(null)}
       />
 
     </div>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getImagen } from '../utils/imagenes';
 
 // ===== Panel del carrito (overlay oscuro + panel deslizante desde la derecha) =====
-function CartPanel({ abierto, onCerrar, items, totalProductos, descuentos, subtotal, onSumar, onEliminar, onEditar, tiempoEntrega }) {
+function CartPanel({ abierto, onCerrar, items, totalProductos, descuentos, subtotal, onSumar, onEliminar, onEditar, onConfirmarPedido, tiempoEntrega }) {
   // ===== Control de animación: montar/desmontar con transición =====
   const [montado, setMontado] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -157,18 +157,18 @@ function CartPanel({ abierto, onCerrar, items, totalProductos, descuentos, subto
                 <span>S/ {subtotal.toFixed(2)}</span>
               </div>
 
-              {/* Continuar: hoy es un link a /checkout, luego ahí irá el flujo de pago */}
-              <a
-                href="/checkout"
+              {/* Continuar: crea el pedido en el backend (API Gateway -> Lambda -> DynamoDB -> Step Functions) */}
+              <button
+                onClick={onConfirmarPedido}
                 style={{
                   width: '100%', backgroundColor: '#fff', color: '#000',
                   border: 'none', borderRadius: '8px', padding: '14px',
                   fontWeight: 'bold', fontSize: '1rem', cursor: 'pointer',
-                  textAlign: 'center', textDecoration: 'none', display: 'block'
+                  textAlign: 'center'
                 }}
               >
                 Continuar
-              </a>
+              </button>
             </div>
           </>
         )}
