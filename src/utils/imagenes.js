@@ -1,18 +1,9 @@
-// ===== Utilidades para resolver imágenes de productos =====
+// ===== Utilidades para resolver imágenes de productos (ahora servidas desde S3) =====
+
+const S3_BUCKET_URL = 'https://mrsushi-productos-dev-447499682439.s3.us-east-1.amazonaws.com/productos';
 
 export const PLACEHOLDER_IMG = "https://placehold.co/140x140/333333/666666?text=Foto";
 export const PLACEHOLDER_IMG_GRANDE = "https://placehold.co/600x600/333333/666666?text=Foto";
 
-// Importa TODAS las imágenes de la carpeta productos automáticamente (acepta jpg, png, jpeg, webp)
-// OJO: la ruta es relativa a ESTE archivo (src/utils/), por eso usamos '../assets/...'
-const imagenesProductos = import.meta.glob('../assets/productos/*.{jpg,png,jpeg,webp}', { eager: true });
-
-export const getImagen = (id) => {
-  const match = Object.keys(imagenesProductos).find(path => path.includes(`/${id}.`));
-  return match ? imagenesProductos[match].default : PLACEHOLDER_IMG;
-};
-
-export const getImagenGrande = (id) => {
-  const match = Object.keys(imagenesProductos).find(path => path.includes(`/${id}.`));
-  return match ? imagenesProductos[match].default : PLACEHOLDER_IMG_GRANDE;
-};
+export const getImagen = (id) => `${S3_BUCKET_URL}/${id}.webp`;
+export const getImagenGrande = (id) => `${S3_BUCKET_URL}/${id}.webp`;
