@@ -1,7 +1,7 @@
 import logo from '../assets/logo.png';
 
 // ===== Header: Nivel 1 (logo y menú), Nivel 2 (ubicación/carrito) y Nivel 3 (buscador + categorías) =====
-function Header({ categorias, categoriaActiva, onIrACategoria, onAbrirMenu, scrollRef, sesion, onAbrirLogin, onCerrarSesion, onAbrirCarrito, totalCarrito }) {
+function Header({ categorias, categoriaActiva, onIrACategoria, onAbrirMenu, scrollRef, sesion, onAbrirLogin, onCerrarSesion, onAbrirCarrito, totalCarrito, pedidoActivo, onVerPedido }) {
   return (
     <>
       {/* NIVEL 1: Logo y Menú Principal */}
@@ -56,11 +56,32 @@ function Header({ categorias, categoriaActiva, onIrACategoria, onAbrirMenu, scro
           <span>¿Dónde quieres pedir? </span>
           <span style={{ fontSize: '0.7rem' }}>▼</span>
         </div>
-        <div
-          onClick={onAbrirCarrito}
-          style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', backgroundColor: '#fff', color: '#000', padding: '5px 10px', borderRadius: '5px', fontWeight: 'bold' }}
-        >
-          <span>S/ {totalCarrito.toFixed(2)}</span>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {/* Botón pedido activo en la barra sticky */}
+          {pedidoActivo && (
+            <button
+              onClick={onVerPedido}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '6px',
+                background: '#E52127', color: '#fff',
+                border: 'none', borderRadius: '20px',
+                padding: '5px 14px', fontSize: '0.78rem', fontWeight: 'bold',
+                cursor: 'pointer', animation: 'pulse-order 2s ease-in-out infinite',
+                flexShrink: 0,
+              }}
+            >
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#fff', display: 'inline-block' }} />
+              Ver mi pedido
+            </button>
+          )}
+
+          <div
+            onClick={onAbrirCarrito}
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', backgroundColor: '#fff', color: '#000', padding: '5px 10px', borderRadius: '5px', fontWeight: 'bold' }}
+          >
+            <span>S/ {totalCarrito.toFixed(2)}</span>
+          </div>
         </div>
       </div>
 

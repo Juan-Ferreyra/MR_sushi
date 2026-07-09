@@ -16,3 +16,8 @@ body {
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+@keyframes pulse-order {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(229,33,39,0.5); }
+  50%       { box-shadow: 0 0 0 6px rgba(229,33,39,0); }
+}

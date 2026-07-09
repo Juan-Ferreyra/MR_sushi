@@ -13,10 +13,11 @@ import ProductSections from './components/ProductSections';
 import ProductModal from './components/ProductModal';
 import CartPanel from './components/CartPanel';
 import AuthPopup from './components/AuthPopup';
-import OrderStatusModal from './components/OrderStatusModal';
+import OrderTrackingPage from './components/OrderTrackingPage';
 
+import { Bike } from 'lucide-react';
 import { obtenerSesion, cerrarSesion } from './utils/auth';
-import { crearPedido } from './utils/orders';
+import { crearPedido, listarMisPedidos } from './utils/orders';
 
 function App() {
   // ===== Estados generales =====
@@ -38,9 +39,32 @@ function App() {
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   const [carrito, setCarrito] = useState([]);
 
-  // ===== Estado del pedido en curso (seguimiento) =====
-  const [pedidoEnCursoId, setPedidoEnCursoId] = useState(null);
+  // ===== Estado del pedido en curso (seguimiento) — persiste en localStorage =====
+  const [pedidoEnCursoId, setPedidoEnCursoIdRaw] = useState(
+    () => localStorage.getItem('mrsushi_pedido_activo') || null
+  );
+  // El modal empieza CERRADO aunque haya un pedido guardado — el botón flotante lo reabre
+  const [trackingVisible, setTrackingVisible] = useState(false);
   const [errorPedido, setErrorPedido] = useState('');
+
+  const setPedidoEnCursoId = (id) => {
+    setPedidoEnCursoIdRaw(id);
+    if (id) localStorage.setItem('mrsushi_pedido_activo', id);
+    else localStorage.removeItem('mrsushi_pedido_activo');
+  };
+
+  // Al cargar, busca pedidos activos (no entregados) del usuario autenticado
+  useEffect(() => {
+    if (!sesion || pedidoEnCursoId) return;
+    listarMisPedidos()
+      .then((data) => {
+        const pedidos = data.pedidos || data.orders || data;
+        if (!Array.isArray(pedidos)) return;
+        const activo = pedidos.find((p) => p.status !== 'ENTREGADO');
+        if (activo) setPedidoEnCursoId(activo.orderId);
+      })
+      .catch(() => {});
+  }, [sesion]);
 
   const totalProductos = carrito.reduce(
     (acc, item) => acc + parseFloat(item.producto.precioNormal || item.producto.precio) * item.cantidad, 0
@@ -167,6 +191,7 @@ function App() {
       setCarrito([]);
       setCarritoAbierto(false);
       setPedidoEnCursoId(orderId);
+      setTrackingVisible(true);
     } catch (err) {
       setErrorPedido(err.message);
     }
@@ -182,6 +207,20 @@ function App() {
     setSesion(null);
   };
 
+  // ===== Página de seguimiento (pantalla completa) =====
+  if (trackingVisible && pedidoEnCursoId) {
+    return (
+      <OrderTrackingPage
+        orderId={pedidoEnCursoId}
+        onVolver={() => setTrackingVisible(false)}
+        onEntregado={() => {
+          setPedidoEnCursoId(null);
+          setTrackingVisible(false);
+        }}
+      />
+    );
+  }
+
   return (
     <div style={{ paddingBottom: '50px' }}>
 
@@ -196,6 +235,8 @@ function App() {
         onCerrarSesion={handleCerrarSesion}
         onAbrirCarrito={() => setCarritoAbierto(true)}
         totalCarrito={subtotal}
+        pedidoActivo={pedidoEnCursoId}
+        onVerPedido={() => setTrackingVisible(true)}
       />
 
       <CategoriasPanel
@@ -259,11 +300,31 @@ function App() {
         onSesionIniciada={handleSesionIniciada}
       />
 
-      {/* ===== Seguimiento del pedido recién creado ===== */}
-      <OrderStatusModal
-        orderId={pedidoEnCursoId}
-        onCerrar={() => setPedidoEnCursoId(null)}
-      />
+      {/* ===== Botón flotante de seguimiento (siempre visible cuando hay pedido activo) ===== */}
+      {pedidoEnCursoId && !trackingVisible && (
+        <button
+          onClick={() => setTrackingVisible(true)}
+          style={{
+            position: 'fixed',
+            bottom: '28px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 500,
+            display: 'flex', alignItems: 'center', gap: '10px',
+            background: '#E52127', color: '#fff',
+            border: '3px solid rgba(255,255,255,0.3)',
+            borderRadius: '50px',
+            padding: '16px 28px', fontSize: '1rem', fontWeight: 'bold',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            boxShadow: '0 8px 32px rgba(229,33,39,0.6)',
+            animation: 'pulse-order 2s ease-in-out infinite',
+          }}
+        >
+          <Bike size={20} strokeWidth={2} />
+          Ver mi pedido en curso
+        </button>
+      )}
 
     </div>
   );
